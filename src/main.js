@@ -141,16 +141,19 @@ $('snd').onclick=()=>{if(on&&!tm){unlockDefaultSound();return}on=!on;
  $('snd').textContent=on?'♪ Sound on':'♪ Sound off';$('snd').setAttribute('aria-pressed',on)};
 
 // Create and resume audio only from a user gesture, as browsers commonly block autoplay.
-function unlockDefaultSound(){if(!on)return;if(!ac)start();if(ac.state==='suspended')ac.resume().then(()=>{if(on&&!tm){nextT=ac.currentTime+.15;bar=0;tick();tm=setInterval(tick,100)}}).catch(()=>{});
- else if(!tm){nextT=ac.currentTime+.15;bar=0;tick();tm=setInterval(tick,100)}}
+function unlockDefaultSound(){if(!on)return;if(!ac)start();ac.resume().then(()=>{if(!on)return;mg.gain.setTargetAtTime(.9,ac.currentTime,.4);if(!tm){nextT=ac.currentTime+.15;bar=0;tick();tm=setInterval(tick,100)}}).catch(()=>{})}
 $('snd').textContent='♪ Sound on';$('snd').setAttribute('aria-pressed','true');
 const unlockOutsideSoundButton=e=>{if(!e.target.closest?.('#snd'))unlockDefaultSound()};
 addEventListener('pointerdown',unlockOutsideSoundButton);addEventListener('keydown',unlockOutsideSoundButton);
 
 // ---- main loop
+let started=false;
+const begin=()=>{if(started)return;started=true;$('intro').classList.add('gone');unlockDefaultSound()};
+$('intro').addEventListener('click',begin);
+$('intro').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();begin()}});
 let T=+new URLSearchParams(location.search).get('t')||0,last=performance.now(),fr=0,ft=0,tuned=false;
 $('replay').onclick=()=>{T=0;free=false;idle=0;$('msg').classList.remove('on')};
-ren.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1e3);last=now;T+=dt;mat.uniforms.uT.value=T;mat.uniforms.uTime.value=now/1e3;
+ren.setAnimationLoop(now=>{if(!started)return;const dt=Math.min(.05,(now-last)/1e3);last=now;T+=dt;mat.uniforms.uT.value=T;mat.uniforms.uTime.value=now/1e3;
  if(!free){place(script(T))}
  else{idle+=dt;if(idle>3&&!ptr.size)goal.az+=dt*.08;for(const k of['az','el','d'])ctl[k]+=(goal[k]-ctl[k])*Math.min(1,dt*6);place(ctl)}
  if(T>TMSG)$('msg').classList.add('on');
