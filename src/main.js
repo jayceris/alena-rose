@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 const $=s=>document.getElementById(s), V3=THREE.Vector3;
-const PH=['I love you, Alena','Te quiero, Alena','Je t\u2019aime, Alena','Ich liebe dich, Alena','Ti amo, Alena','Eu te amo, Alena','Я тебя люблю, Alena','我爱你, Alena','愛してる、Alena','사랑해, Alena','أحبك، Alena','मैं तुमसे प्यार करता हूँ, Alena','Σ\u2019 αγαπώ, Alena','Seni seviyorum, Alena','Kocham cię, Alena','Jag älskar dig, Alena','Ik hou van je, Alena','Я тебе кохаю, Alena','Miluji tě, Alena','Te iubesc, Alena','אני אוהב אותך, Alena','ฉันรักเธอ, Alena','Aloha au iā ʻoe, Alena','Mahal kita, Alena','Szeretlek, Alena','Rakastan sinua, Alena','Jeg elsker deg, Alena','Mi amas vin, Alena','Seni sevaman, Alena','Ya tebya lyublyu, Alena','Ég elska þig, Alena','Te amo, Alena'];
+const PH=['I love you Alena','Te quiero Alena','Je t\u2019aime Alena','Ich liebe dich Alena','Ti amo Alena','Eu te amo Alena','Я тебя люблю Alena','我爱你 Alena','愛してる Alena','사랑해 Alena','أحبك Alena','मैं तुमसे प्यार करता हूँ Alena','Σ\u2019 αγαπώ Alena','Seni seviyorum Alena','Kocham cię Alena','Jag älskar dig Alena','Ik hou van je Alena','Я тебе кохаю Alena','Miluji tě Alena','Te iubesc Alena','אני אוהב אותך Alena','ฉันรักเธอ Alena','Aloha au iā ʻoe Alena','Mahal kita Alena','Szeretlek Alena','Rakastan sinua Alena','Jeg elsker deg Alena','Mi amas vin Alena','Seni sevaman Alena','Ya tebya lyublyu Alena','Ég elska þig Alena','Te amo Alena'];
 const mob=Math.min(innerWidth,innerHeight)<700||matchMedia('(pointer:coarse)').matches;
 const BUDGET=mob?11000:26000;
 let seed=7;const R=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -64,13 +64,19 @@ const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:T
   vec3 d=aT-aS;vec3 sw=normalize(cross(d,vec3(0.,1.,.3))+1e-4)*sin(3.14159*e)*(aM.w-.5)*1.6;
   vec3 dr=vec3(sin(uTime*.35+aM.w*40.),cos(uTime*.3+aM.w*70.),sin(uTime*.4+aM.w*55.))*(.12*(1.-e)+amb*.25);
   vec3 pos=mix(aS,aT,e)+sw+dr+aNrm*sin(uTime*1.3+aM.w*90.)*.004*e;
-  float ang=(1.-e)*(aM.w-.5)*9.;vec3 up=cross(aNrm,aTan);vec3 tx=aTan*cos(ang)+up*sin(ang);vec3 uy=cross(aNrm,tx);
+  float sa=(1.-e)*(1.-e)*(2.5+aM.w*2.5)*(1.-amb);float cs=cos(sa),sn=sin(sa);pos.xz=mat2(cs,-sn,sn,cs)*pos.xz;
+  if(amb>.5){pos.y=mod(aT.y+4.5-uTime*(.1+.22*aM.w),9.)-4.5;pos.x+=sin(uTime*.5+aM.w*40.)*.35;}
+  float lv=smoothstep(12.,16.,uT);float bt=pow(max(0.,sin(uTime*2.2)),10.)*.6+pow(max(0.,sin(uTime*2.2-.8)),10.)*.4;
+  vec3 ax=vec3(0.,.4,0.);pos=ax+(pos-ax)*(1.+.02*bt*lv*smoothstep(-.4,.3,aT.y)*(1.-amb)*e);
+  float ang=(1.-e)*(aM.w-.5)*9.+amb*uTime*(aM.w-.5)*2.;vec3 up=cross(aNrm,aTan);vec3 tx=aTan*cos(ang)+up*sin(ang);vec3 uy=cross(aNrm,tx);
   float sc=aM.z*(1.+(1.-e)*.8);
   vec3 w=pos+tx*position.x*uSz.x*sc+uy*position.y*uSz.y*sc;
   vec3 V=normalize(cameraPosition-pos);float nd=dot(aNrm,V);vec3 L=normalize(vec3(-.4,.8,.5));
   float df=.5+.5*abs(dot(aNrm,L)),rim=pow(1.-abs(nd),2.5),sp=pow(abs(dot(aNrm,normalize(L+V))),24.);
   vec3 c=aCol*df+vec3(1.,.5,.75)*rim*.3*step(.5,aCol.r+.2)+vec3(1.,.85,.92)*sp*.22;
-  float fog=amb>.5?clamp(1.-length(cameraPosition-pos)/14.,.15,1.)*.4:1.;
+  float sh=pow(.5+.5*sin(pos.y*2.6-uTime*1.1+aM.w*1.5),14.)*(1.-amb),tw=pow(.5+.5*sin(uTime*(1.5+aM.w*2.)+aM.w*90.),30.);
+  c+=vec3(1.,.75,.88)*(sh*.45+tw*.55)*smoothstep(14.,20.,uT);
+  float fog=amb>.5?clamp(1.-length(cameraPosition-pos)/14.,.15,1.)*.55*smoothstep(0.,1.2,4.5-abs(pos.y)):1.;
   vC=c*app*(.3+.7*e)*fog*uGain;vQ=position.xy+.5;vF=nd<0.?1.:0.;vI=aM.x;
   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
  fragmentShader:`uniform sampler2D uTex;varying vec2 vQ;varying vec3 vC;varying float vI,vF;
@@ -92,15 +98,16 @@ const KEYS=[kf(0,0,-.6,0,.2,.1,8),kf(7,0,-.5,0,1.1,.15,6.5),kf(14,0,.2,0,2.4,.35
 for(let i=1;i<KEYS.length;i++)while(KEYS[i].az-KEYS[i-1].az>Math.PI)KEYS[i].az-=6.2832;
 const TEND=36,TMSG=30,sm=x=>x*x*x*(x*(x*6-15)+10);
 let fit=1;const ctl={az:0,el:.2,d:7,tg:new V3(0,-.45,0)},goal={...ctl,tg:ctl.tg.clone()};
-function script(t){let i=0;while(i<KEYS.length-2&&t>KEYS[i+1].t)i++;const a=KEYS[i],b=KEYS[i+1],e=sm(cl((t-a.t)/(b.t-a.t))),f=k=>mix(a[k],b[k],e);
- return{az:f('az'),el:f('el'),d:f('d')*(f('d')>2?fit:1),tg:new V3(...lerp3(a.tg,b.tg,e))}}
+function script(t){const x=t;t=Math.min(t,TEND);let i=0;while(i<KEYS.length-2&&t>KEYS[i+1].t)i++;const a=KEYS[i],b=KEYS[i+1],e=sm(cl((t-a.t)/(b.t-a.t))),f=k=>mix(a[k],b[k],e);
+ const ex=Math.max(0,x-TEND),ee=sm(cl(ex/4)),orb=.05*(ex<4?ex*ex/8:ex-2);
+ return{az:f('az')+orb,el:f('el')+.05*Math.sin(ex*.3)*ee,d:f('d')*(f('d')>2?fit*(1+.02*Math.sin(ex*.4)*ee):1),tg:new V3(...lerp3(a.tg,b.tg,e))}}
 function place(s){const c=Math.cos(s.el);cam.position.set(s.tg.x+s.d*c*Math.sin(s.az),s.tg.y+s.d*Math.sin(s.el),s.tg.z+s.d*c*Math.cos(s.az));cam.lookAt(s.tg)}
 function resize(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(pr);ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?52:45;cam.updateProjectionMatrix();fit=w<h?cl(Math.pow(h/w,.7),1,2.2):1}
 addEventListener('resize',resize);resize();
 
 // ---- interaction
 let free=false,idle=0,ptr=new Map(),pd=0;
-const stop=()=>{if(!free){free=true;const s=script(Math.min(T,TEND));Object.assign(goal,{az:s.az,el:s.el,d:s.d,tg:s.tg.clone()});Object.assign(ctl,{az:s.az,el:s.el,d:s.d,tg:s.tg.clone()})}idle=0};
+const stop=()=>{if(!free){free=true;const s=script(T);Object.assign(goal,{az:s.az,el:s.el,d:s.d,tg:s.tg.clone()});Object.assign(ctl,{az:s.az,el:s.el,d:s.d,tg:s.tg.clone()})}idle=0};
 const cvEl=$('c');
 cvEl.addEventListener('pointerdown',e=>{stop();cvEl.setPointerCapture(e.pointerId);ptr.set(e.pointerId,e);pd=0});
 cvEl.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o)return;
@@ -109,17 +116,34 @@ cvEl.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o)retur
 const up=e=>ptr.delete(e.pointerId);cvEl.addEventListener('pointerup',up);cvEl.addEventListener('pointercancel',up);
 cvEl.addEventListener('wheel',e=>{e.preventDefault();stop();goal.d=cl(goal.d*Math.exp(e.deltaY*.001),.3,12)},{passive:false});
 
-// ---- sound (generated, optional, starts muted)
-let ac,mg,on=false;$('snd').onclick=()=>{if(!ac){ac=new AudioContext();mg=ac.createGain();mg.gain.value=0;mg.connect(ac.destination);
- [110,164.8,220,277.2,329.6].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();o.frequency.value=f;g.gain.value=.05/(1+i*.3);
- l.frequency.value=.07+i*.03;lg.gain.value=.03;l.connect(lg);lg.connect(g.gain);o.connect(g);g.connect(mg);o.start();l.start()})}
- on=!on;if(on)ac.resume();mg.gain.setTargetAtTime(on?.5:0,ac.currentTime,.6);$('snd').textContent=on?'♪ Sound on':'♪ Sound off';$('snd').setAttribute('aria-pressed',on)};
+// ---- sound: soft generated piano waltz (3/4, 63 bpm, matches the heartbeat), off by default
+let ac,mg,wet,tm,on=false,nextT=0,bar=0;const BEAT=60/63,mf=m=>440*Math.pow(2,(m-69)/12);
+const CH=[[48,55,59,64],[45,52,55,60],[41,48,52,57],[43,50,55,59],[40,47,52,55],[45,52,55,60],[38,45,50,53],[43,50,53,59]];
+const ML=[[[0,76,2],[2,74,1]],[[0,72,1.5],[1.5,69,.5],[2,72,1]],[[0,69,2],[2,72,1]],[[0,71,2],[2,74,1]],[[0,76,1.5],[1.5,74,.5],[2,71,1]],[[0,72,2],[2,69,1]],[[0,74,1],[1,72,1],[2,69,1]],[[0,71,3]]];
+function note(m,t,d,v,wetAmt=.5){const f=mf(m),g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(6000,f*7),t);lp.frequency.exponentialRampToValueAtTime(Math.max(500,f*1.6),t+d*1.5);
+ [[1,'triangle',1],[2,'sine',.28],[3,'sine',.1],[4,'sine',.04]].forEach(([k,ty,a])=>{const o=ac.createOscillator(),og=ac.createGain();o.type=ty;o.frequency.value=f*k*(1+(Math.random()-.5)*.0008);og.gain.value=a;o.connect(og);og.connect(lp);o.start(t);o.stop(t+d*2.2+.3)});
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(v*.3,t+.35);g.gain.exponentialRampToValueAtTime(.0001,t+d*2.2);
+ lp.connect(g);g.connect(mg);const s=ac.createGain();s.gain.value=wetAmt;g.connect(s);s.connect(wet)}
+function pad(ms,t,d){ms.forEach(m=>[-3,3].forEach(c=>{const o=ac.createOscillator(),g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;o.type='sawtooth';o.frequency.value=mf(m+12);o.detune.value=c;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.012,t+d*.45);g.gain.linearRampToValueAtTime(0,t+d*1.15);o.connect(lp);lp.connect(g);g.connect(mg);g.connect(wet);o.start(t);o.stop(t+d*1.2)}))}
+function playBar(t,b){const c=CH[b%8],bl=BEAT;
+ note(c[0]-12,t,3*bl,.2,.35);pad(c.slice(1),t,3*bl);
+ [0,1,2,3,2,1].forEach((k,i)=>note(c[k]+12,t+i*bl/2,bl*1.6,i?.07:.1,.55));
+ ML[b%8].forEach(([o,m,d],i)=>note(m,t+o*bl+(Math.random()-.5)*.012,d*bl,.17,.6))}
+function tick(){while(nextT<ac.currentTime+.6){playBar(nextT,bar++);nextT+=3*BEAT}}
+function start(){ac=new AudioContext();mg=ac.createGain();mg.gain.value=0;const comp=ac.createDynamicsCompressor();mg.connect(comp);
+ const cv=ac.createConvolver(),L=ac.sampleRate*3.4,ib=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=ib.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.6)}
+ cv.buffer=ib;wet=ac.createGain();wet.gain.value=.5;wet.connect(cv);cv.connect(comp);comp.connect(ac.destination)}
+$('snd').onclick=()=>{if(!ac)start();on=!on;
+ if(on){ac.resume();nextT=ac.currentTime+.15;bar=0;tick();tm=setInterval(tick,100)}else clearInterval(tm);
+ mg.gain.cancelScheduledValues(ac.currentTime);mg.gain.setTargetAtTime(on?.9:0,ac.currentTime,on?.4:.5);
+ $('snd').textContent=on?'♪ Sound on':'♪ Sound off';$('snd').setAttribute('aria-pressed',on)};
 
 // ---- main loop
 let T=+new URLSearchParams(location.search).get('t')||0,last=performance.now(),fr=0,ft=0,tuned=false;
 $('replay').onclick=()=>{T=0;free=false;idle=0;$('msg').classList.remove('on')};
 ren.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1e3);last=now;T+=dt;mat.uniforms.uT.value=T;mat.uniforms.uTime.value=now/1e3;
- if(!free){place(script(Math.min(T,TEND)))}
+ if(!free){place(script(T))}
  else{idle+=dt;if(idle>3&&!ptr.size)goal.az+=dt*.08;for(const k of['az','el','d'])ctl[k]+=(goal[k]-ctl[k])*Math.min(1,dt*6);place(ctl)}
  if(T>TMSG)$('msg').classList.add('on');
  if(!tuned){fr++;ft+=dt;if(ft>4&&T>3){tuned=true;if(fr/ft<32&&pr>1){pr=1;resize()}}}
