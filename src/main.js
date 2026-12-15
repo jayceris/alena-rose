@@ -134,17 +134,17 @@ function tick(){while(nextT<ac.currentTime+.6){playBar(nextT,bar++);nextT+=3*BEA
 function start(){ac=new AudioContext();mg=ac.createGain();mg.gain.value=0;const comp=ac.createDynamicsCompressor();mg.connect(comp);
  const cv=ac.createConvolver(),L=ac.sampleRate*3.4,ib=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=ib.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.6)}
  cv.buffer=ib;wet=ac.createGain();wet.gain.value=.5;wet.connect(cv);cv.connect(comp);comp.connect(ac.destination)}
-$('snd').onclick=()=>{if(!ac)start();on=!on;
- if(on){ac.resume();nextT=ac.currentTime+.15;bar=0;tick();tm=setInterval(tick,100)}else clearInterval(tm);
- mg.gain.cancelScheduledValues(ac.currentTime);mg.gain.setTargetAtTime(on?.9:0,ac.currentTime,on?.4:.5);
+$('snd').onclick=()=>{on=!on;
+ if(on){if(!ac)start();ac.resume().then(()=>{if(!tm){nextT=ac.currentTime+.15;bar=0;tick();tm=setInterval(tick,100)}}).catch(()=>{});
+  if(mg)mg.gain.setTargetAtTime(.9,ac.currentTime,.4)}
+ else{if(tm){clearInterval(tm);tm=null}if(mg)mg.gain.setTargetAtTime(0,ac.currentTime,.5)}
  $('snd').textContent=on?'♪ Sound on':'♪ Sound off';$('snd').setAttribute('aria-pressed',on)};
- 
-// Start with sound enabled. Browsers may require a user gesture before audio can play.
-function scheduleDefaultSound(){if(!on||tm)return;nextT=ac.currentTime+.15;bar=0;tick();tm=setInterval(tick,100)}
-function unlockDefaultSound(){if(!on)return;if(ac.state==='suspended')ac.resume().then(scheduleDefaultSound).catch(()=>{});else scheduleDefaultSound()}
-start();$('snd').textContent='♪ Sound on';$('snd').setAttribute('aria-pressed','true');
-mg.gain.setTargetAtTime(.9,ac.currentTime,.4);unlockDefaultSound();
-addEventListener('pointerdown',unlockDefaultSound,{once:true});addEventListener('keydown',unlockDefaultSound,{once:true});
+
+// Create and resume audio only from a user gesture, as browsers commonly block autoplay.
+function unlockDefaultSound(){if(!on)return;if(!ac)start();if(ac.state==='suspended')ac.resume().then(()=>{if(on&&!tm){nextT=ac.currentTime+.15;bar=0;tick();tm=setInterval(tick,100)}}).catch(()=>{});
+ else if(!tm){nextT=ac.currentTime+.15;bar=0;tick();tm=setInterval(tick,100)}}
+$('snd').textContent='♪ Sound on';$('snd').setAttribute('aria-pressed','true');
+addEventListener('pointerdown',unlockDefaultSound);addEventListener('keydown',unlockDefaultSound);
 
 // ---- main loop
 let T=+new URLSearchParams(location.search).get('t')||0,last=performance.now(),fr=0,ft=0,tuned=false;
