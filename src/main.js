@@ -116,8 +116,8 @@ cvEl.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o)retur
 const up=e=>ptr.delete(e.pointerId);cvEl.addEventListener('pointerup',up);cvEl.addEventListener('pointercancel',up);
 cvEl.addEventListener('wheel',e=>{e.preventDefault();stop();goal.d=cl(goal.d*Math.exp(e.deltaY*.001),.3,12)},{passive:false});
 
-// ---- sound: soft generated piano waltz (3/4, 63 bpm, matches the heartbeat), off by default
-let ac,mg,wet,tm,on=false,nextT=0,bar=0;const BEAT=60/63,mf=m=>440*Math.pow(2,(m-69)/12);
+// ---- sound: soft generated piano waltz (3/4, 63 bpm, matches the heartbeat), on by default
+let ac,mg,wet,tm,on=true,nextT=0,bar=0;const BEAT=60/63,mf=m=>440*Math.pow(2,(m-69)/12);
 const CH=[[48,55,59,64],[45,52,55,60],[41,48,52,57],[43,50,55,59],[40,47,52,55],[45,52,55,60],[38,45,50,53],[43,50,53,59]];
 const ML=[[[0,76,2],[2,74,1]],[[0,72,1.5],[1.5,69,.5],[2,72,1]],[[0,69,2],[2,72,1]],[[0,71,2],[2,74,1]],[[0,76,1.5],[1.5,74,.5],[2,71,1]],[[0,72,2],[2,69,1]],[[0,74,1],[1,72,1],[2,69,1]],[[0,71,3]]];
 function note(m,t,d,v,wetAmt=.5){const f=mf(m),g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(6000,f*7),t);lp.frequency.exponentialRampToValueAtTime(Math.max(500,f*1.6),t+d*1.5);
@@ -138,6 +138,13 @@ $('snd').onclick=()=>{if(!ac)start();on=!on;
  if(on){ac.resume();nextT=ac.currentTime+.15;bar=0;tick();tm=setInterval(tick,100)}else clearInterval(tm);
  mg.gain.cancelScheduledValues(ac.currentTime);mg.gain.setTargetAtTime(on?.9:0,ac.currentTime,on?.4:.5);
  $('snd').textContent=on?'♪ Sound on':'♪ Sound off';$('snd').setAttribute('aria-pressed',on)};
+ 
+// Start with sound enabled. Browsers may require a user gesture before audio can play.
+function scheduleDefaultSound(){if(!on||tm)return;nextT=ac.currentTime+.15;bar=0;tick();tm=setInterval(tick,100)}
+function unlockDefaultSound(){if(!on)return;if(ac.state==='suspended')ac.resume().then(scheduleDefaultSound).catch(()=>{});else scheduleDefaultSound()}
+start();$('snd').textContent='♪ Sound on';$('snd').setAttribute('aria-pressed','true');
+mg.gain.setTargetAtTime(.9,ac.currentTime,.4);unlockDefaultSound();
+addEventListener('pointerdown',unlockDefaultSound,{once:true});addEventListener('keydown',unlockDefaultSound,{once:true});
 
 // ---- main loop
 let T=+new URLSearchParams(location.search).get('t')||0,last=performance.now(),fr=0,ft=0,tuned=false;
