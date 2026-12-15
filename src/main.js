@@ -117,12 +117,13 @@ const up=e=>ptr.delete(e.pointerId);cvEl.addEventListener('pointerup',up);cvEl.a
 cvEl.addEventListener('wheel',e=>{e.preventDefault();stop();goal.d=cl(goal.d*Math.exp(e.deltaY*.001),.3,12)},{passive:false});
 
 // ---- sound: soft generated piano waltz (3/4, 63 bpm, matches the heartbeat), on by default
-let ac,mg,wet,tm,on=true,nextT=0,bar=0;const BEAT=60/63,mf=m=>440*Math.pow(2,(m-69)/12);
+// Crackle fixes: 'playback' latency hint (bigger buffers), headroom + limiter, fewer/shorter voices, smooth reverb IR.
+let ac,mg,wet,tm,on=true,nextT=0,bar=0;const BEAT=60/63,MASTER=.55,mf=m=>440*Math.pow(2,(m-69)/12);
 const CH=[[48,55,59,64],[45,52,55,60],[41,48,52,57],[43,50,55,59],[40,47,52,55],[45,52,55,60],[38,45,50,53],[43,50,53,59]];
 const ML=[[[0,76,2],[2,74,1]],[[0,72,1.5],[1.5,69,.5],[2,72,1]],[[0,69,2],[2,72,1]],[[0,71,2],[2,74,1]],[[0,76,1.5],[1.5,74,.5],[2,71,1]],[[0,72,2],[2,69,1]],[[0,74,1],[1,72,1],[2,69,1]],[[0,71,3]]];
-function note(m,t,d,v,wetAmt=.5){const f=mf(m),g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(6000,f*7),t);lp.frequency.exponentialRampToValueAtTime(Math.max(500,f*1.6),t+d*1.5);
- [[1,'triangle',1],[2,'sine',.28],[3,'sine',.1],[4,'sine',.04]].forEach(([k,ty,a])=>{const o=ac.createOscillator(),og=ac.createGain();o.type=ty;o.frequency.value=f*k*(1+(Math.random()-.5)*.0008);og.gain.value=a;o.connect(og);og.connect(lp);o.start(t);o.stop(t+d*2.2+.3)});
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(v*.3,t+.35);g.gain.exponentialRampToValueAtTime(.0001,t+d*2.2);
+function note(m,t,d,v,wetAmt=.5){const f=mf(m),g=ac.createGain(),lp=ac.createBiquadFilter(),end=t+d*1.8;lp.type='lowpass';lp.Q.value=.5;lp.frequency.setValueAtTime(Math.min(6000,f*7),t);lp.frequency.exponentialRampToValueAtTime(Math.max(500,f*1.6),t+d*1.5);
+ [[1,'triangle',1],[2,'sine',.28],[3,'sine',.1]].forEach(([k,ty,a])=>{const o=ac.createOscillator(),og=ac.createGain();o.type=ty;o.frequency.value=f*k*(1+(Math.random()-.5)*.0008);og.gain.value=a;o.connect(og);og.connect(lp);o.start(t);o.stop(end+.08)});
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(v*.3,t+.35);g.gain.exponentialRampToValueAtTime(.0001,end);g.gain.linearRampToValueAtTime(0,end+.05);
  lp.connect(g);g.connect(mg);const s=ac.createGain();s.gain.value=wetAmt;g.connect(s);s.connect(wet)}
 function pad(ms,t,d){ms.forEach(m=>[-3,3].forEach(c=>{const o=ac.createOscillator(),g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;o.type='sawtooth';o.frequency.value=mf(m+12);o.detune.value=c;
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.012,t+d*.45);g.gain.linearRampToValueAtTime(0,t+d*1.15);o.connect(lp);lp.connect(g);g.connect(mg);g.connect(wet);o.start(t);o.stop(t+d*1.2)}))}
@@ -130,18 +131,20 @@ function playBar(t,b){const c=CH[b%8],bl=BEAT;
  note(c[0]-12,t,3*bl,.2,.35);pad(c.slice(1),t,3*bl);
  [0,1,2,3,2,1].forEach((k,i)=>note(c[k]+12,t+i*bl/2,bl*1.6,i?.07:.1,.55));
  ML[b%8].forEach(([o,m,d],i)=>note(m,t+o*bl+(Math.random()-.5)*.012,d*bl,.17,.6))}
-function tick(){while(nextT<ac.currentTime+.6){playBar(nextT,bar++);nextT+=3*BEAT}}
-function start(){ac=new AudioContext();mg=ac.createGain();mg.gain.value=0;const comp=ac.createDynamicsCompressor();mg.connect(comp);
- const cv=ac.createConvolver(),L=ac.sampleRate*3.4,ib=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=ib.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.6)}
+function tick(){while(nextT<ac.currentTime+1.2){playBar(nextT,bar++);nextT+=3*BEAT}}
+function start(){ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});mg=ac.createGain();mg.gain.value=0;
+ const comp=ac.createDynamicsCompressor();comp.threshold.value=-20;comp.knee.value=24;comp.ratio.value=4;comp.attack.value=.008;comp.release.value=.35;mg.connect(comp);
+ const cv=ac.createConvolver(),sr=ac.sampleRate,L=Math.floor(sr*2.6),ib=ac.createBuffer(2,L,sr);
+ for(let c=0;c<2;c++){const d=ib.getChannelData(c);let y=0;for(let i=0;i<L;i++){const t=i/L;y+=((Math.random()*2-1)-y)*(.6-.5*t);d[i]=y*Math.pow(1-t,3)*Math.min(1,i/(sr*.025))}}
  cv.buffer=ib;wet=ac.createGain();wet.gain.value=.5;wet.connect(cv);cv.connect(comp);comp.connect(ac.destination)}
 $('snd').onclick=()=>{if(on&&!tm){unlockDefaultSound();return}on=!on;
- if(on){if(!ac)start();ac.resume().then(()=>{if(!tm){nextT=ac.currentTime+.15;bar=0;tick();tm=setInterval(tick,100)}}).catch(()=>{});
-  if(mg)mg.gain.setTargetAtTime(.9,ac.currentTime,.4)}
+ if(on){if(!ac)start();ac.resume().then(()=>{if(!tm){nextT=ac.currentTime+.15;bar=0;tick();tm=setInterval(tick,250)}}).catch(()=>{});
+  if(mg)mg.gain.setTargetAtTime(MASTER,ac.currentTime,.4)}
  else{if(tm){clearInterval(tm);tm=null}if(mg)mg.gain.setTargetAtTime(0,ac.currentTime,.5)}
  $('snd').textContent=on?'♪ Sound on':'♪ Sound off';$('snd').setAttribute('aria-pressed',on)};
 
 // Create and resume audio only from a user gesture, as browsers commonly block autoplay.
-function unlockDefaultSound(){if(!on)return;if(!ac)start();ac.resume().then(()=>{if(!on)return;mg.gain.setTargetAtTime(.9,ac.currentTime,.4);if(!tm){nextT=ac.currentTime+.15;bar=0;tick();tm=setInterval(tick,100)}}).catch(()=>{})}
+function unlockDefaultSound(){if(!on)return;if(!ac)start();ac.resume().then(()=>{if(!on)return;mg.gain.setTargetAtTime(MASTER,ac.currentTime,.4);if(!tm){nextT=ac.currentTime+.15;bar=0;tick();tm=setInterval(tick,250)}}).catch(()=>{})}
 $('snd').textContent='♪ Sound on';$('snd').setAttribute('aria-pressed','true');
 const unlockOutsideSoundButton=e=>{if(!e.target.closest?.('#snd'))unlockDefaultSound()};
 addEventListener('pointerdown',unlockOutsideSoundButton);addEventListener('keydown',unlockOutsideSoundButton);
