@@ -7,3 +7,8 @@ nav{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;display:fle
 button{font:500 12px/1 system-ui,sans-serif;letter-spacing:.08em;color:#ffc2dc;background:#0008;border:1px solid #ff7fb544;border-radius:99px;padding:10px 14px;cursor:pointer;backdrop-filter:blur(6px)}
 button:active{background:#ff7fb533}#err{position:fixed;inset:0;display:grid;place-items:center;color:#ffc2dc;font-family:Georgia,serif}
 #err[hidden]{display:none}
+
+#intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#180711 0%,#050205 58%,#000 100%);cursor:pointer;transition:opacity 1.2s ease,visibility 1.2s ease;-webkit-tap-highlight-color:transparent}
+#intro span{font:italic 300 clamp(2rem,7vw,4.2rem)/1.1 "Cormorant Garamond",Georgia,"Times New Roman",serif;letter-spacing:.1em;color:#ffd6e8;text-shadow:0 0 24px #ff3d8a99,0 0 60px #ff3d8a55;animation:introPulse 2.4s ease-in-out infinite}
+#intro.gone{opacity:0;visibility:hidden;pointer-events:none}
+@keyframes introPulse{0%,100%{opacity:.72;transform:scale(1)}50%{opacity:1;transform:scale(1.035)}}
