@@ -1,0 +1,1 @@
+{"name":"alena-rose","version":"1.0.0","private":true,"description":"A rose made of “I love you, Alena”","scripts":{"start":"npx serve .","vendor":"cp node_modules/three/build/three.module.min.js vendor/"},"dependencies":{"three":"0.170.0"}}

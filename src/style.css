@@ -1,0 +1,9 @@
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(0,0,0,.65))}
+#msg{position:fixed;left:0;right:0;bottom:calc(11vh + env(safe-area-inset-bottom));margin:0;text-align:center;font:italic 300 clamp(1.7rem,6vw,3.6rem)/1.1 "Cormorant Garamond",Georgia,"Times New Roman",serif;letter-spacing:.08em;color:#ffd6e8;text-shadow:0 0 24px #ff3d8a99,0 0 60px #ff3d8a55;opacity:0;transform:translateY(10px);transition:opacity 3s ease,transform 3s ease;pointer-events:none}
+#msg em{color:#ff7fb5}#msg.on{opacity:1;transform:none}
+nav{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;display:flex;gap:8px;opacity:.5;transition:opacity .3s}nav:hover{opacity:1}
+button{font:500 12px/1 system-ui,sans-serif;letter-spacing:.08em;color:#ffc2dc;background:#0008;border:1px solid #ff7fb544;border-radius:99px;padding:10px 14px;cursor:pointer;backdrop-filter:blur(6px)}
+button:active{background:#ff7fb533}#err{position:fixed;inset:0;display:grid;place-items:center;color:#ffc2dc;font-family:Georgia,serif}
+#err[hidden]{display:none}
